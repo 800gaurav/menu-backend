@@ -29,6 +29,9 @@ const OrderSchema = new mongoose.Schema({
   taxAmount: { type: Number },
   totalAmount: { type: Number, required: true },
   paymentStatus: { type: String, enum: ['Unpaid', 'Paid'], default: 'Unpaid' },
+  paymentMethod: { type: String, default: '' },
+  paymentId: { type: String, default: '' },
+  gatewayOrderId: { type: String, default: '' },
   status: {
     type: String,
     enum: ['New', 'Accepted', 'Preparing', 'Ready', 'Served', 'Completed', 'Cancelled'],

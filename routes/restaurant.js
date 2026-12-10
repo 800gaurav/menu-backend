@@ -124,6 +124,71 @@ router.put('/action-buttons', async (req, res) => {
   }
 });
 
+// PUT /api/restaurant/payment-settings
+router.put('/payment-settings', async (req, res) => {
+  try {
+    const restaurant = await Restaurant.findById(req.user.restaurantId);
+    if (!restaurant) return res.status(404).json({ message: 'Restaurant not found' });
+
+    const { manualUpi, gateway, gstSettings } = req.body || {};
+    const existing = restaurant.paymentSettings?.toObject?.() || restaurant.paymentSettings || {};
+
+    const nextManual = {
+      enabled: Boolean(manualUpi?.enabled),
+      upiId: typeof manualUpi?.upiId === 'string' ? manualUpi.upiId.trim() : (existing.manualUpi?.upiId || ''),
+      payeeName: typeof manualUpi?.payeeName === 'string' ? manualUpi.payeeName.trim() : (existing.manualUpi?.payeeName || '')
+    };
+
+    const provider = ['razorpay', 'cashfree', 'phonepe'].includes(gateway?.provider)
+      ? gateway.provider
+      : (existing.gateway?.provider || 'razorpay');
+    const environment = ['sandbox', 'production'].includes(gateway?.environment)
+      ? gateway.environment
+      : (existing.gateway?.environment || 'sandbox');
+
+    const nextGateway = {
+      enabled: Boolean(gateway?.enabled),
+      provider,
+      environment,
+      razorpay: {
+        keyId: typeof gateway?.razorpay?.keyId === 'string' ? gateway.razorpay.keyId.trim() : (existing.gateway?.razorpay?.keyId || ''),
+        keySecret: typeof gateway?.razorpay?.keySecret === 'string' ? gateway.razorpay.keySecret.trim() : (existing.gateway?.razorpay?.keySecret || '')
+      },
+      cashfree: {
+        appId: typeof gateway?.cashfree?.appId === 'string' ? gateway.cashfree.appId.trim() : (existing.gateway?.cashfree?.appId || ''),
+        secretKey: typeof gateway?.cashfree?.secretKey === 'string' ? gateway.cashfree.secretKey.trim() : (existing.gateway?.cashfree?.secretKey || '')
+      },
+      phonepe: {
+        merchantId: typeof gateway?.phonepe?.merchantId === 'string' ? gateway.phonepe.merchantId.trim() : (existing.gateway?.phonepe?.merchantId || ''),
+        saltKey: typeof gateway?.phonepe?.saltKey === 'string' ? gateway.phonepe.saltKey.trim() : (existing.gateway?.phonepe?.saltKey || ''),
+        saltIndex: typeof gateway?.phonepe?.saltIndex === 'string' ? (gateway.phonepe.saltIndex.trim() || '1') : (existing.gateway?.phonepe?.saltIndex || '1')
+      }
+    };
+
+    restaurant.paymentSettings = {
+      manualUpi: nextManual,
+      gateway: nextGateway
+    };
+
+    if (gstSettings !== undefined) {
+      const parsedRate = Number(gstSettings.gstRate);
+      restaurant.gstSettings = {
+        enabled: Boolean(gstSettings.enabled),
+        gstRate: Number.isFinite(parsedRate) && parsedRate >= 0 && parsedRate <= 100 ? parsedRate : 5,
+        gstNumber: typeof gstSettings.gstNumber === 'string' ? gstSettings.gstNumber.trim().toUpperCase() : ''
+      };
+    }
+
+    await restaurant.save();
+    res.json({
+      paymentSettings: restaurant.paymentSettings,
+      gstSettings: restaurant.gstSettings
+    });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+});
+
 // PUT /api/restaurant/branding
 router.put('/branding', async (req, res) => {
   const { 

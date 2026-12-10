@@ -43,7 +43,22 @@ const authorize = (roles = []) => {
       return res.status(403).json({ message: 'Unauthorized access' });
     }
     next();
-  }
+  };
 };
 
-module.exports = { authenticate, authorize, JWT_SECRET };
+const authorizePermission = (permissionKey) => {
+  return (req, res, next) => {
+    if (!req.user) {
+      return res.status(403).json({ message: 'Unauthorized access' });
+    }
+    if (req.user.role === 'restaurantadmin' || req.user.role === 'superadmin') {
+      return next();
+    }
+    if (req.user.role === 'counter' && req.user.permissions && req.user.permissions[permissionKey] === true) {
+      return next();
+    }
+    return res.status(403).json({ message: `Permission denied: ${permissionKey} required.` });
+  };
+};
+
+module.exports = { authenticate, authorize, authorizePermission, JWT_SECRET };

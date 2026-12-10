@@ -8,7 +8,7 @@ const WaiterCall = require('../models/WaiterCall');
 const { authenticate, authorize } = require('../middleware/auth');
 
 // Protect all routes
-router.use(authenticate, authorize(['restaurantadmin', 'waiter']));
+router.use(authenticate, authorize(['restaurantadmin', 'waiter', 'counter']));
 
 // Validate plan permissions for waiter panel
 router.use(async (req, res, next) => {

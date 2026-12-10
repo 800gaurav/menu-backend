@@ -349,8 +349,15 @@ router.patch('/:id/status', async (req, res) => {
     }
 
     const previousStatus = order.status;
-    order.status = status;
-    if (status === 'Completed') {
+    let finalStatus = status;
+    if (status === 'Served' && order.paymentStatus === 'Paid') {
+      order.servedAt = new Date();
+      order.statusTimeline.push({ status: 'Served', timestamp: new Date() });
+      finalStatus = 'Completed';
+      order.completedAt = new Date();
+    }
+    order.status = finalStatus;
+    if (finalStatus === 'Completed') {
       order.paymentStatus = 'Paid';
       if (order.customerId) {
         const Customer = require('../models/Customer');

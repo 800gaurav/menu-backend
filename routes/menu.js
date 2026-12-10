@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const Category = require('../models/Category');
 const MenuItem = require('../models/MenuItem');
-const { authenticate, authorize } = require('../middleware/auth');
+const { authenticate, authorize, authorizePermission } = require('../middleware/auth');
 
 // Protect all routes with authentication
 router.use(authenticate);
@@ -24,7 +24,7 @@ router.get('/categories', authorize(staffRoles), async (req, res) => {
   }
 });
 
-router.post('/categories', authorize(adminOnly), async (req, res) => {
+router.post('/categories', authorize(productEditors), authorizePermission('menuAdd'), async (req, res) => {
   const { name, icon, isHidden } = req.body;
   try {
     // Determine order
@@ -44,7 +44,7 @@ router.post('/categories', authorize(adminOnly), async (req, res) => {
 });
 
 // PUT /api/menu/categories/reorder (Admin only - must be before /:id)
-router.put('/categories/reorder', authorize(adminOnly), async (req, res) => {
+router.put('/categories/reorder', authorize(productEditors), authorizePermission('menuEdit'), async (req, res) => {
   const { orderList } = req.body; // Array of { id, order }
   try {
     const restaurantId = req.user.restaurantId;
@@ -61,7 +61,7 @@ router.put('/categories/reorder', authorize(adminOnly), async (req, res) => {
 });
 
 // PUT /api/menu/categories/:id (Admin only)
-router.put('/categories/:id', authorize(adminOnly), async (req, res) => {
+router.put('/categories/:id', authorize(productEditors), authorizePermission('menuEdit'), async (req, res) => {
   const { name, icon, isHidden } = req.body;
   try {
     const category = await Category.findOne({ _id: req.params.id, restaurantId: req.user.restaurantId });
@@ -81,7 +81,7 @@ router.put('/categories/:id', authorize(adminOnly), async (req, res) => {
 });
 
 // DELETE /api/menu/categories/:id (Admin only)
-router.delete('/categories/:id', authorize(adminOnly), async (req, res) => {
+router.delete('/categories/:id', authorize(productEditors), authorizePermission('menuDelete'), async (req, res) => {
   try {
     const category = await Category.findOneAndDelete({ _id: req.params.id, restaurantId: req.user.restaurantId });
     if (!category) {
@@ -109,7 +109,7 @@ router.get('/items', authorize(staffRoles), async (req, res) => {
   }
 });
 
-router.post('/items', authorize(productEditors), async (req, res) => {
+router.post('/items', authorize(productEditors), authorizePermission('menuAdd'), async (req, res) => {
   const { name, description, price, image, categoryId, tags, inStock, badges, hasVariants, variants, addons } = req.body;
   try {
     // Validate category exists for this restaurant
@@ -144,7 +144,7 @@ router.post('/items', authorize(productEditors), async (req, res) => {
 });
 
 // PUT /api/menu/items/:id (Admin only)
-router.put('/items/:id', authorize(productEditors), async (req, res) => {
+router.put('/items/:id', authorize(productEditors), authorizePermission('menuEdit'), async (req, res) => {
   const { name, description, price, image, categoryId, tags, inStock, badges, hasVariants, variants, addons } = req.body;
   try {
     const item = await MenuItem.findOne({ _id: req.params.id, restaurantId: req.user.restaurantId });
@@ -179,7 +179,7 @@ router.put('/items/:id', authorize(productEditors), async (req, res) => {
 });
 
 // PATCH /api/menu/items/:id/toggle-stock (Admin only)
-router.patch('/items/:id/toggle-stock', authorize(adminOnly), async (req, res) => {
+router.patch('/items/:id/toggle-stock', authorize(productEditors), authorizePermission('menuEdit'), async (req, res) => {
   try {
     const item = await MenuItem.findOne({ _id: req.params.id, restaurantId: req.user.restaurantId });
     if (!item) {
@@ -194,7 +194,7 @@ router.patch('/items/:id/toggle-stock', authorize(adminOnly), async (req, res) =
 });
 
 // POST /api/menu/items/:id/duplicate (Admin only)
-router.post('/items/:id/duplicate', authorize(adminOnly), async (req, res) => {
+router.post('/items/:id/duplicate', authorize(productEditors), authorizePermission('menuAdd'), async (req, res) => {
   try {
     const item = await MenuItem.findOne({ _id: req.params.id, restaurantId: req.user.restaurantId });
     if (!item) {
@@ -223,7 +223,7 @@ router.post('/items/:id/duplicate', authorize(adminOnly), async (req, res) => {
 });
 
 // POST /api/menu/items/bulk-price-update (Admin only)
-router.post('/items/bulk-price-update', authorize(adminOnly), async (req, res) => {
+router.post('/items/bulk-price-update', authorize(productEditors), authorizePermission('menuEdit'), async (req, res) => {
   const { itemIds, updateType, value } = req.body; // updateType: 'percentage' | 'fixed_add' | 'fixed_set', value: Number
   try {
     const restaurantId = req.user.restaurantId;
@@ -250,7 +250,7 @@ router.post('/items/bulk-price-update', authorize(adminOnly), async (req, res) =
 });
 
 // DELETE /api/menu/items/:id (Admin only)
-router.delete('/items/:id', authorize(adminOnly), async (req, res) => {
+router.delete('/items/:id', authorize(productEditors), authorizePermission('menuDelete'), async (req, res) => {
   try {
     const item = await MenuItem.findOneAndDelete({ _id: req.params.id, restaurantId: req.user.restaurantId });
     if (!item) {

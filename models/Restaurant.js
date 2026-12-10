@@ -121,7 +121,41 @@ const RestaurantSchema = new mongoose.Schema({
     url: { type: String },
     enabled: { type: Boolean, default: true },
     order: { type: Number, default: 0 }
-  }]
+  }],
+
+  // Payment Settings (Manual Dynamic UPI QR & Online Payment Gateways)
+  paymentSettings: {
+    manualUpi: {
+      enabled: { type: Boolean, default: false },
+      upiId: { type: String, default: '' },
+      payeeName: { type: String, default: '' }
+    },
+    gateway: {
+      enabled: { type: Boolean, default: false },
+      provider: { type: String, enum: ['razorpay', 'cashfree', 'phonepe'], default: 'razorpay' },
+      environment: { type: String, enum: ['sandbox', 'production'], default: 'sandbox' },
+      razorpay: {
+        keyId: { type: String, default: '' },
+        keySecret: { type: String, default: '' }
+      },
+      cashfree: {
+        appId: { type: String, default: '' },
+        secretKey: { type: String, default: '' }
+      },
+      phonepe: {
+        merchantId: { type: String, default: '' },
+        saltKey: { type: String, default: '' },
+        saltIndex: { type: String, default: '1' }
+      }
+    }
+  },
+
+  // GST / Tax Settings
+  gstSettings: {
+    enabled: { type: Boolean, default: false },
+    gstRate: { type: Number, default: 5 },
+    gstNumber: { type: String, default: '' }
+  }
 }, { timestamps: true });
 
 module.exports = mongoose.model('Restaurant', RestaurantSchema);

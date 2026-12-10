@@ -2,9 +2,9 @@ const express = require('express');
 const router = express.Router();
 const Customer = require('../models/Customer');
 const Order = require('../models/Order');
-const { authenticate, authorize } = require('../middleware/auth');
+const { authenticate, authorize, authorizePermission } = require('../middleware/auth');
 
-router.use(authenticate, authorize('restaurantadmin'));
+router.use(authenticate, authorize(['restaurantadmin', 'counter']), authorizePermission('crmView'));
 
 router.get('/customers', async (req, res) => {
   try {

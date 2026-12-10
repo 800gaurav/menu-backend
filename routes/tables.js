@@ -3,7 +3,7 @@ const router = express.Router();
 const QRCode = require('qrcode');
 const TableOrRoom = require('../models/TableOrRoom');
 const Restaurant = require('../models/Restaurant');
-const { authenticate, authorize } = require('../middleware/auth');
+const { authenticate, authorize, authorizePermission } = require('../middleware/auth');
 
 // Protect all routes here
 router.use(authenticate, authorize(['restaurantadmin', 'waiter', 'kitchen', 'counter']));
@@ -117,7 +117,7 @@ router.get('/', async (req, res) => {
 });
 
 // POST /api/tables
-router.post('/', async (req, res) => {
+router.post('/', authorizePermission('tablesQrManage'), async (req, res) => {
   const { name, type, isActive } = req.body;
   try {
     const restaurant = await Restaurant.findById(req.user.restaurantId);
@@ -162,7 +162,7 @@ router.post('/', async (req, res) => {
 });
 
 // PUT /api/tables/:id
-router.put('/:id', async (req, res) => {
+router.put('/:id', authorizePermission('tablesQrManage'), async (req, res) => {
   const { name, type, isActive } = req.body;
   try {
     const tableObj = await TableOrRoom.findOne({ _id: req.params.id, restaurantId: req.user.restaurantId });
@@ -194,7 +194,7 @@ router.put('/:id', async (req, res) => {
 });
 
 // POST /api/tables/bulk-qr
-router.post('/bulk-qr', async (req, res) => {
+router.post('/bulk-qr', authorizePermission('tablesQrManage'), async (req, res) => {
   try {
     const restaurant = await Restaurant.findById(req.user.restaurantId);
     if (!restaurant) {
@@ -263,7 +263,7 @@ router.get('/download-zip', async (req, res) => {
 });
 
 // DELETE /api/tables/:id
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', authorizePermission('tablesQrManage'), async (req, res) => {
   try {
     const tableObj = await TableOrRoom.findOneAndDelete({ _id: req.params.id, restaurantId: req.user.restaurantId });
     if (!tableObj) {

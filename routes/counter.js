@@ -17,7 +17,7 @@ router.get('/orders', async (req, res) => {
     const orders = await Order.find({
       restaurantId: req.user.restaurantId,
       status: 'Served'
-    }).populate('customerId').populate('waiterId').sort({ createdAt: 1 });
+    }).populate('customerId', 'name mobile').populate('waiterId', 'name').sort({ createdAt: 1 }).lean();
 
     const grouped = new Map();
     for (const order of orders) {
@@ -54,17 +54,18 @@ router.get('/orders', async (req, res) => {
       const sourceSubtotal = Number.isFinite(order.subtotal) ? order.subtotal : itemSubtotal;
       const sourceDiscount = Number(order.discount) || 0;
       const sourceAdjustment = Number(order.adjustment) || 0;
-      const sourceTotal = Math.max(0, sourceSubtotal - sourceDiscount + sourceAdjustment);
+      const sourceTax = Number(order.taxAmount) || 0;
+      const sourceTotal = Math.max(0, sourceSubtotal - sourceDiscount + sourceAdjustment + sourceTax);
       const orderSnapshot = {
         _id: order._id,
         orderNumber: order.orderNumber,
         createdAt: order.createdAt,
         updatedAt: order.updatedAt,
-        items: order.items.map(item => item.toObject()),
+        items: (order.items || []).map(item => ({ ...item })),
         subtotal: sourceSubtotal,
         discount: sourceDiscount,
         adjustment: sourceAdjustment,
-        taxAmount: 0,
+        taxAmount: sourceTax,
         totalAmount: sourceTotal,
         customerId: order.customerId,
         waiterId: order.waiterId,
@@ -87,7 +88,7 @@ router.get('/orders', async (req, res) => {
       group.subtotal += orderSnapshot.subtotal;
       group.discount += orderSnapshot.discount;
       group.adjustment += orderSnapshot.adjustment;
-      group.taxAmount = 0;
+      group.taxAmount += orderSnapshot.taxAmount;
       group.totalAmount += orderSnapshot.totalAmount;
       if (order.specialInstructions) {
         group.specialInstructions = group.specialInstructions
@@ -240,8 +241,10 @@ router.post('/orders/:id/complete', async (req, res) => {
       return res.status(404).json({ message: 'Order not found' });
     }
 
-    const restaurant = await Restaurant.findById(req.user.restaurantId).select('features.kitchenPanel');
+    const restaurant = await Restaurant.findById(req.user.restaurantId).select('features.kitchenPanel gstSettings');
     const kitchenPanelEnabled = Boolean(restaurant && restaurant.features?.kitchenPanel !== false);
+    const gstEnabled = Boolean(restaurant?.gstSettings?.enabled);
+    const gstRate = Number(restaurant?.gstSettings?.gstRate || 0);
 
     const tableOrders = await Order.find({
       restaurantId: req.user.restaurantId,
@@ -258,9 +261,11 @@ router.post('/orders/:id/complete', async (req, res) => {
     for (const order of allOrdersToComplete) {
       const itemSubtotal = order.items.reduce((sum, item) => sum + item.price * item.quantity, 0);
       const subtotal = Number.isFinite(order.subtotal) ? order.subtotal : itemSubtotal;
+      const taxable = Math.max(0, subtotal - (Number(order.discount) || 0) + (Number(order.adjustment) || 0));
+      const taxAmount = gstEnabled ? +((taxable * (gstRate / 100)).toFixed(2)) : 0;
       order.subtotal = subtotal;
-      order.taxAmount = 0;
-      order.totalAmount = Math.max(0, subtotal - (Number(order.discount) || 0) + (Number(order.adjustment) || 0));
+      order.taxAmount = taxAmount;
+      order.totalAmount = +(taxable + taxAmount).toFixed(2);
       order.status = 'Completed';
       order.completedAt = new Date();
       order.paymentStatus = 'Paid';
@@ -386,8 +391,10 @@ router.post('/orders', async (req, res) => {
       });
     }
 
-    const taxAmount = 0;
-    const totalAmount = subtotal;
+    const gstEnabled = Boolean(restaurant.gstSettings?.enabled);
+    const gstRate = Number(restaurant.gstSettings?.gstRate || 0);
+    const taxAmount = gstEnabled ? +((subtotal * (gstRate / 100)).toFixed(2)) : 0;
+    const totalAmount = +(subtotal + taxAmount).toFixed(2);
 
     let customerId = null;
     const finalCustomerName = (customerName && customerName.trim()) ? customerName.trim() : 'Guest User';

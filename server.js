@@ -279,6 +279,9 @@ const analyticsRoutes = require('./routes/analytics');
 const waiterRoutes = require('./routes/waiter');
 const counterRoutes = require('./routes/counter');
 const waitersRoutes = require('./routes/waiters');
+const staffRoutes = require('./routes/staff');
+const panelAccountRoutes = require('./routes/panelAccounts');
+const expenseRoutes = require('./routes/expenses');
 const manifestRoutes = require('./routes/manifest');
 const notificationRoutes = require('./routes/notifications');
 
@@ -295,6 +298,9 @@ app.use('/api/analytics', analyticsRoutes);
 app.use('/api/waiter', waiterRoutes);
 app.use('/api/counter', counterRoutes);
 app.use('/api/waiters', waitersRoutes);
+app.use('/api/staff', staffRoutes);
+app.use('/api/panel-accounts', panelAccountRoutes);
+app.use('/api/expenses', expenseRoutes);
 app.use('/api/manifest', manifestRoutes);
 app.use('/api/notifications', notificationRoutes);
 
